@@ -173,11 +173,47 @@ pub fn relocate_backups(source: &Path, destination: &Path) -> Result<usize> {
             }
             verified_record(pending.path(), &key, &id)?;
             fs::rename(pending.path(), &target)?;
-            File::open(&target_group)?.sync_all()?;
+            sync_directory(&target_group)?;
             copied += 1;
         }
     }
     Ok(copied)
+}
+
+// Windows does not support opening directories with File::open for fsync.
+fn sync_directory(path: &Path) -> Result<()> {
+    #[cfg(unix)]
+    File::open(path)?.sync_all()?;
+    #[cfg(not(unix))]
+    let _ = path;
+    Ok(())
+}
+
+fn persist_settings(data: &Path, settings: &Settings) -> Result<()> {
+    fs::create_dir_all(data)?;
+    let mut pending = tempfile::NamedTempFile::new_in(data)?;
+    pending.write_all(&serde_json::to_vec_pretty(settings)?)?;
+    pending.as_file().sync_all()?;
+    pending
+        .persist(data.join("settings.json"))
+        .map_err(|e| super::Error::Io(e.error))?;
+    sync_directory(data)
+}
+
+/// Copy legacy settings and verified default backups without deleting the originals.
+/// Explicit custom backup locations remain unchanged.
+pub fn migrate_legacy(data: &Path, legacy: &Path) -> Result<()> {
+    if data == legacy || data.join("settings.json").exists() || !legacy.exists() {
+        return Ok(());
+    }
+    if !legacy.join("settings.json").exists() && !legacy.join("backups").exists() {
+        return Ok(());
+    }
+    let settings = Settings::load(legacy)?;
+    if settings.backup_root.is_none() && legacy.join("backups").exists() {
+        relocate_backups(&legacy.join("backups"), &data.join("backups"))?;
+    }
+    persist_settings(data, &settings)
 }
 
 /// Call while holding the app's storage lock. Commit preferences only after verification.
@@ -200,18 +236,13 @@ pub fn update(data: &Path, mut next: Settings) -> Result<Settings> {
         fs::create_dir_all(&destination)?;
         let _probe = tempfile::NamedTempFile::new_in(&destination)?;
     }
+    fs::create_dir_all(&destination)?;
+    let _probe = tempfile::NamedTempFile::new_in(&destination)?;
     next.backup_root = next
         .backup_root
         .map(|_| destination.to_string_lossy().into_owned());
     next.version = 2;
-    fs::create_dir_all(data)?;
-    let mut pending = tempfile::NamedTempFile::new_in(data)?;
-    pending.write_all(&serde_json::to_vec_pretty(&next)?)?;
-    pending.as_file().sync_all()?;
-    pending
-        .persist(data.join("settings.json"))
-        .map_err(|e| super::Error::Io(e.error))?;
-    File::open(data)?.sync_all()?;
+    persist_settings(data, &next)?;
     Ok(next)
 }
 
@@ -241,10 +272,8 @@ mod tests {
         seed(&data, &slot);
         fs::write(
             data.join("settings.json"),
-            format!(
-                r#"{{"last_root":"{}"}}"#,
-                temp.path().join("save").display()
-            ),
+            serde_json::to_vec(&serde_json::json!({"last_root": temp.path().join("save")}))
+                .unwrap(),
         )
         .unwrap();
         let mut next = Settings::load(&data).unwrap();
@@ -300,6 +329,71 @@ mod tests {
         assert!(update(&data, next).is_err());
         assert!(Settings::load(&data).unwrap().backup_root.is_none());
     }
+    #[test]
+    fn first_setup_creates_default_backup_folder_and_persists_preferences() {
+        let temp = tempfile::tempdir().unwrap();
+        let data = temp.path().join("Documents").join("TOTK Save Studio");
+        let settings = Settings {
+            language: Some("en".into()),
+            setup_complete: true,
+            ..Default::default()
+        };
+        update(&data, settings).unwrap();
+        assert!(data.join("backups").is_dir());
+        assert!(Settings::load(&data).unwrap().setup_complete);
+    }
+
+    #[test]
+    fn legacy_default_backups_are_copied_and_custom_paths_preserved() {
+        let temp = tempfile::tempdir().unwrap();
+        let legacy = temp.path().join("Roaming");
+        let data = temp.path().join("Documents").join("TOTK Save Studio");
+        let slot = temp.path().join("save/slot_00");
+        seed(&legacy, &slot);
+        persist_settings(
+            &legacy,
+            &Settings {
+                language: Some("es_alt".into()),
+                ..Default::default()
+            },
+        )
+        .unwrap();
+        migrate_legacy(&data, &legacy).unwrap();
+        assert_eq!(
+            Settings::load(&data).unwrap().language.as_deref(),
+            Some("es_alt")
+        );
+        assert_eq!(
+            super::super::list_backups(&data.join("backups"), &slot)
+                .unwrap()
+                .len(),
+            1
+        );
+        assert_eq!(
+            super::super::list_backups(&legacy.join("backups"), &slot)
+                .unwrap()
+                .len(),
+            1
+        );
+        migrate_legacy(&data, &legacy).unwrap();
+        let custom_legacy = temp.path().join("custom-legacy");
+        let custom_data = temp.path().join("custom-data");
+        let custom = temp.path().join("chosen").to_string_lossy().into_owned();
+        persist_settings(
+            &custom_legacy,
+            &Settings {
+                backup_root: Some(custom.clone()),
+                ..Default::default()
+            },
+        )
+        .unwrap();
+        migrate_legacy(&custom_data, &custom_legacy).unwrap();
+        assert_eq!(
+            Settings::load(&custom_data).unwrap().backup_root.as_deref(),
+            Some(custom.as_str())
+        );
+    }
+
     #[test]
     fn overlapping_paths_and_unknown_languages_are_rejected() {
         let temp = tempfile::tempdir().unwrap();

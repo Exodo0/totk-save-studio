@@ -21,11 +21,11 @@ const MAGIC: u32 = 0x01020304;
 pub enum Error {
     #[error("{0}")]
     Invalid(String),
-    #[error("La partida cambió fuera de la aplicación. Recárgala antes de guardar.")]
+    #[error("The save changed outside the app. Reload before saving.")]
     Conflict,
-    #[error("Error de archivo: {0}")]
+    #[error("File error: {0}")]
     Io(#[from] std::io::Error),
-    #[error("Metadatos de respaldo inválidos: {0}")]
+    #[error("Invalid backup metadata: {0}")]
     Json(#[from] serde_json::Error),
 }
 pub type Result<T> = std::result::Result<T, Error>;
@@ -40,24 +40,24 @@ pub fn fingerprint(bytes: &[u8]) -> String {
 fn u32_at(bytes: &[u8], offset: usize) -> Result<u32> {
     let end = offset
         .checked_add(4)
-        .ok_or_else(|| invalid("Puntero fuera de rango."))?;
+        .ok_or_else(|| invalid("Pointer out of range."))?;
     let data = bytes
         .get(offset..end)
-        .ok_or_else(|| invalid("Archivo truncado o puntero fuera de rango."))?;
+        .ok_or_else(|| invalid("Truncated file or out-of-range pointer."))?;
     Ok(u32::from_le_bytes(data.try_into().unwrap()))
 }
 
 fn read_bounded(path: &Path, maximum: usize) -> Result<Vec<u8>> {
     let mut file = File::open(path)?;
     if file.metadata()?.len() > maximum as u64 {
-        return Err(invalid("El archivo excede el tamaño admitido."));
+        return Err(invalid("The file exceeds the supported size."));
     }
     let mut data = Vec::new();
     Read::by_ref(&mut file)
         .take(maximum as u64 + 1)
         .read_to_end(&mut data)?;
     if data.len() > maximum {
-        return Err(invalid("El archivo excede el tamaño admitido."));
+        return Err(invalid("The file exceeds the supported size."));
     }
     Ok(data)
 }
@@ -65,7 +65,7 @@ fn read_bounded(path: &Path, maximum: usize) -> Result<Vec<u8>> {
 fn table(bytes: &[u8], end: usize) -> Result<HashMap<u32, u32>> {
     if u32_at(bytes, 0)? != MAGIC || end < 40 || end > bytes.len() || !(end - 40).is_multiple_of(8)
     {
-        return Err(invalid("Cabecera o tabla de hashes inválida."));
+        return Err(invalid("Invalid header or hash table."));
     }
     let mut values = HashMap::new();
     for offset in (40..end).step_by(8) {
@@ -86,14 +86,14 @@ pub struct ProgressInfo {
 pub fn parse_progress(bytes: &[u8]) -> Result<ProgressInfo> {
     if !(MIN_PROGRESS..MAX_PROGRESS).contains(&bytes.len()) {
         return Err(invalid(
-            "El tamaño no corresponde a un progress.sav compatible.",
+            "The file size does not match a supported progress.sav.",
         ));
     }
     let end = u32_at(bytes, 8)? as usize;
     let values = table(bytes, end)?;
     for hash in [0xa77921d7, 0xfbe01da1, 0xc884818d, 0xe573f564] {
         if !values.contains_key(&hash) {
-            return Err(invalid("Faltan variables esenciales de TOTK."));
+            return Err(invalid("Required TOTK variables are missing."));
         }
     }
     let version = match (bytes.len(), u32_at(bytes, 4)?, end) {
@@ -169,15 +169,15 @@ pub fn parse_caption(bytes: &[u8]) -> Result<CaptionInfo> {
         let length = u32_at(bytes, pointer)? as usize;
         let start = pointer
             .checked_add(4)
-            .ok_or_else(|| invalid("Puntero JPEG inválido."))?;
+            .ok_or_else(|| invalid("Invalid JPEG pointer."))?;
         let end = start
             .checked_add(length)
-            .ok_or_else(|| invalid("Tamaño JPEG inválido."))?;
+            .ok_or_else(|| invalid("Invalid JPEG size."))?;
         let jpeg = bytes
             .get(start..end)
-            .ok_or_else(|| invalid("La miniatura está truncada."))?;
+            .ok_or_else(|| invalid("The thumbnail is truncated."))?;
         if !jpeg.starts_with(&[0xff, 0xd8, 0xff]) || !jpeg.ends_with(&[0xff, 0xd9]) {
-            return Err(invalid("La miniatura no es un JPEG válido."));
+            return Err(invalid("The thumbnail is not a valid JPEG."));
         }
         Some(format!("data:image/jpeg;base64,{}", STANDARD.encode(jpeg)))
     } else {
@@ -231,7 +231,7 @@ fn read_slot(path: PathBuf) -> Slot {
     {
         Ok(v) => v,
         Err(e) => {
-            warnings.push(format!("Miniatura no disponible: {e}"));
+            warnings.push(format!("Thumbnail unavailable: {e}"));
             CaptionInfo::default()
         }
     };
@@ -266,17 +266,14 @@ fn discover(path: &Path, depth: usize, slots: &mut Vec<Slot>, warnings: &mut Vec
             .map(|m| m.file_type().is_symlink())
             .unwrap_or(true)
         {
-            warnings.push(format!("Se omitió el enlace simbólico {}", path.display()));
+            warnings.push(format!("Skipped symbolic link {}", path.display()));
         } else {
             slots.push(read_slot(path.to_path_buf()));
         }
         return;
     }
     if depth >= 8 {
-        warnings.push(format!(
-            "Se alcanzó el límite de búsqueda en {}",
-            path.display()
-        ));
+        warnings.push(format!("Search depth limit reached at {}", path.display()));
         return;
     }
     let entries = match fs::read_dir(path) {
@@ -319,7 +316,7 @@ fn discover(path: &Path, depth: usize, slots: &mut Vec<Slot>, warnings: &mut Vec
 pub fn scan(root: &Path) -> Result<ScanResult> {
     let mut root = fs::canonicalize(root)?;
     if !root.is_dir() {
-        return Err(invalid("Selecciona una carpeta de partidas."));
+        return Err(invalid("Select a save folder."));
     }
     if root.join("save").is_dir() {
         root = fs::canonicalize(root.join("save"))?;
@@ -344,13 +341,13 @@ pub fn scan(root: &Path) -> Result<ScanResult> {
 /// Reject symlink substitution between scanning, opening and saving.
 pub fn read_progress(slot: &Path) -> Result<Vec<u8>> {
     let canonical = fs::canonicalize(slot)?;
-    if canonical != slot
+    if dunce::simplified(&canonical) != dunce::simplified(slot)
         || fs::symlink_metadata(slot.join("progress.sav"))?
             .file_type()
             .is_symlink()
     {
         return Err(invalid(
-            "La ruta de la partida cambió o es un enlace simbólico. Vuelve a explorar.",
+            "The save path changed or is a symbolic link. Scan again.",
         ));
     }
     let bytes = read_bounded(&slot.join("progress.sav"), MAX_PROGRESS)?;
@@ -446,9 +443,7 @@ pub fn save(data: &Path, slot: &Path, expected: &str, bytes: &[u8]) -> Result<Sa
     }
     parse_progress(bytes)?;
     if bytes.len() != original.len() || bytes[..12] != original[..12] {
-        return Err(invalid(
-            "La edición cambió el tamaño o la cabecera de la partida.",
-        ));
+        return Err(invalid("The edit changed the save size or header."));
     }
     if bytes == original {
         return Ok(SaveReceipt {
@@ -488,7 +483,7 @@ pub fn restore(data: &Path, slot: &Path, id: &str, expected: &str) -> Result<Sav
     let backup = list_backups(data, slot)?
         .into_iter()
         .find(|b| b.id == id)
-        .ok_or_else(|| invalid("Respaldo no encontrado."))?;
+        .ok_or_else(|| invalid("Backup not found."))?;
     let bytes = read_bounded(
         &backup_root(data, slot)
             .join(&backup.id)
@@ -496,7 +491,7 @@ pub fn restore(data: &Path, slot: &Path, id: &str, expected: &str) -> Result<Sav
         MAX_PROGRESS,
     )?;
     if bytes.len() != backup.size || fingerprint(&bytes) != backup.fingerprint {
-        return Err(invalid("El respaldo está dañado."));
+        return Err(invalid("The backup is damaged."));
     }
     save(data, slot, expected, &bytes)
 }
@@ -583,7 +578,10 @@ mod tests {
         fs::write(ignored.join("progress.sav"), FIXTURE).unwrap();
         let result = scan(temp.path()).unwrap();
         assert_eq!(result.slots.len(), 1);
-        assert_eq!(result.slots[0].path, slot);
+        assert_eq!(
+            fs::canonicalize(&result.slots[0].path).unwrap(),
+            fs::canonicalize(&slot).unwrap()
+        );
         assert_eq!(result.slots[0].warnings.len(), 1);
         assert_eq!(scan(&slot).unwrap().slots.len(), 1);
     }

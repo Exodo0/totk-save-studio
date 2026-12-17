@@ -4,7 +4,7 @@ import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { execFileSync } from 'node:child_process';
 
-const driver = resolve('target/debug/examples/fixture-driver');
+const driver = resolve('target/debug/examples/fixture-driver' + (process.platform === 'win32' ? '.exe' : ''));
 const source = process.env.TOTK_FIXTURE_ROOT;
 let fixture;
 let slots;
@@ -14,7 +14,7 @@ let settings;
 const errors = [];
 function native(command, extra) {
   try { return JSON.parse(execFileSync(driver, [], { input: JSON.stringify({ command, ...extra }), maxBuffer: 32 * 1024 * 1024, encoding: 'utf8' })); }
-  catch (error) { const details=error.stderr?.toString().trim() || error.message;throw {code:/cambió fuera/.test(details)?'save_conflict':'operation_failed',details}; }
+  catch (error) { const details=error.stderr?.toString().trim() || error.message;throw {code:/changed outside|cambió fuera/.test(details)?'save_conflict':'operation_failed',details}; }
 }
 function root() { return join(fixture, 'save'); }
 function createFixtures() {
@@ -78,7 +78,7 @@ test.beforeEach(async ({ page }) => {
   page.on('pageerror', (error) => errors.push(error.message));
   await page.goto('/'); await expect(page.locator('.slot-card')).toHaveCount(6);
 });
-test.afterEach(async () => { rmSync(fixture, { recursive: true, force: true }); });
+test.afterEach(async () => { if (fixture) rmSync(fixture, { recursive: true, force: true }); });
 
 test('gallery shows six real thumbnails and filters save types', async ({ page }) => {
   await expect(page.locator('.slot-card img')).toHaveCount(6);

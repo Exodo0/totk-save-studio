@@ -38,7 +38,7 @@ describe('editor message boundary', () => {
     channel.accept(event({type:'error',requestId:request.requestId,message:'invalid'}));await expect(result).rejects.toThrow('invalid');
   });
   it('cleans pending requests when switching slots', async () => {
-    const {channel}=setup();const result=channel.serialize();channel.dispose();await expect(result).rejects.toThrow('Se cerró');expect(channel.pending.size).toBe(0);
+    const {channel}=setup();const result=channel.serialize();channel.dispose();await expect(result).rejects.toThrow('The save was closed');expect(channel.pending.size).toBe(0);
   });
   it('authenticates native WebKit messages with a per-frame token', () => {
     const {channel,event}=setup();

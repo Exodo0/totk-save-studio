@@ -143,7 +143,7 @@ function renderQuick(){
 }
 window.addEventListener('message',async event=>{
   const data=channel.accept(event);if(!data)return;
-  if(data.type==='ready'&&state.opening)channel.send('open',{bytes:state.opening.bytes,language:state.settings.language||'es_alt'});
+  if(data.type==='ready'&&state.opening)channel.send('open',{bytes:state.opening.bytes,language:state.settings.language||'en'});
   else if(data.type==='opened'){state.loaded=true;$('editor-loading').hidden=true;state.opening?.resolve();setBusy(false);}
   else if(data.type==='dirty')setDirty(data.dirty);
   else if(data.type==='quick-request')openQuick();
@@ -167,7 +167,7 @@ window.addEventListener('focus',()=>{if(!state.current&&state.root&&!state.busy&
 window.addEventListener('beforeunload',event=>{if(state.dirty&&!desktop){event.preventDefault();event.returnValue='';}});
 async function initialize(){
   setBusy(true);try{
-    state.settings=await call('get_settings');state.settings.language||=state.settings.last_root?'es_alt':i18n.detect();
+    state.settings=await call('get_settings');state.settings.language||='en';
     await i18n.set(state.settings.language);localizeShell();$('root-input').value=state.settings.last_root||'';
     if(!state.settings.setup_complete)preferences.open(state.settings,true);
     else if(state.settings.last_root)await refreshLibrary(state.settings.last_root,true);

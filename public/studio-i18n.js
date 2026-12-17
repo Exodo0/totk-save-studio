@@ -9,7 +9,7 @@
     upstream[code] = strings;
     originalAdd?.(code, { ...strings, ...dictionaries[code] });
   };
-  let language = 'es_alt';
+  let language = 'en';
   const loaded = new Map();
   const script = code => {
     const family = code.replace('_alt','');

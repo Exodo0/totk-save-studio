@@ -92,7 +92,18 @@ fn settings_view(app: &tauri::AppHandle, settings: Settings) -> AppResult<Settin
     })
 }
 fn data_dir(app: &tauri::AppHandle) -> AppResult<PathBuf> {
-    app.path().app_data_dir().map_err(message)
+    #[cfg(target_os = "windows")]
+    {
+        Ok(app
+            .path()
+            .document_dir()
+            .map_err(message)?
+            .join("TOTK Save Studio"))
+    }
+    #[cfg(not(target_os = "windows"))]
+    {
+        app.path().app_data_dir().map_err(message)
+    }
 }
 
 #[tauri::command]
@@ -101,6 +112,12 @@ fn get_settings(
     state: State<'_, Mutex<AppState>>,
 ) -> AppResult<SettingsView> {
     let _guard = state.lock().map_err(message)?;
+    #[cfg(target_os = "windows")]
+    settings::migrate_legacy(
+        &data_dir(&app)?,
+        &app.path().app_data_dir().map_err(message)?,
+    )
+    .map_err(core_error)?;
     settings_view(&app, Settings::load(&data_dir(&app)?).map_err(core_error)?)
 }
 #[tauri::command]
@@ -395,5 +412,5 @@ pub fn run() {
             open_external
         ])
         .run(tauri::generate_context!())
-        .expect("No se pudo iniciar TOTK Save Studio");
+        .expect("Could not start TOTK Save Studio");
 }
