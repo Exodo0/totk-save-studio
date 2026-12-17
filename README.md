@@ -2,6 +2,9 @@
 
 [Leer en español](README.es.md)
 
+[![CI](https://github.com/Exodo0/totk-save-studio/actions/workflows/ci.yml/badge.svg)](https://github.com/Exodo0/totk-save-studio/actions/workflows/ci.yml)
+[![Release](https://github.com/Exodo0/totk-save-studio/actions/workflows/release.yml/badge.svg)](https://github.com/Exodo0/totk-save-studio/actions/workflows/release.yml)
+
 A local desktop editor for The Legend of Zelda: Tears of the Kingdom save files, built with Rust and Tauri 2. Browse saves by thumbnail, edit a selected slot, and keep verified backups.
 
 ## Getting started
@@ -69,6 +72,12 @@ Binary validation and automated tests do not replace loading a modified save in 
 - `src`: desktop interface and editor communication.
 - `public/vendor`: locally bundled upstream editor and license notices.
 - `public/editor-bridge.js`: integration with the editor.
+
+## Releases
+
+Download the Windows x64 NSIS installer or Linux x64 AppImage from [GitHub Releases](https://github.com/Exodo0/totk-save-studio/releases). Windows installers are currently unsigned. On Linux, mark the AppImage executable before running it.
+
+GitHub Actions runs tests on Windows and Linux for pushes to main and pull requests. Pushing a version tag matching `package.json`, such as `v0.3.0`, builds both bundles and publishes a release after both builds succeed. The release workflow can also be run manually to produce build artifacts. A manual run on a branch does not publish a release.
 
 ## Credits and licenses
 
