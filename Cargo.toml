@@ -1,0 +1,5 @@
+[workspace]
+members = ["crates/totk-core", "src-tauri"]
+default-members = ["crates/totk-core"]
+resolver = "2"
+

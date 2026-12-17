@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="color-scheme" content="dark" />
+  <title>TOTK Save Studio</title>
+  <link rel="icon" type="image/svg+xml" href="/mark.svg" />
+  <script src="/studio-i18n.js"></script>
+</head>
+<body>
+  <svg class="svg-definitions" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><defs>
+    <symbol id="i-grid" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></symbol>
+    <symbol id="i-folder" viewBox="0 0 24 24"><path d="M3 7a2 2 0 0 1 2-2h5l2 3h7a2 2 0 0 1 2 2v9H3Z"/></symbol>
+    <symbol id="i-refresh" viewBox="0 0 24 24"><path d="M20 7v5h-5M4 17v-5h5M19 11a7 7 0 0 0-12-5L4 9m1 4a7 7 0 0 0 12 5l3-3"/></symbol>
+    <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><path d="M12 7v5l3 2"/></symbol>
+    <symbol id="i-shield" viewBox="0 0 24 24"><path d="m12 3 8 3v6c0 4-4 7-8 9-4-2-8-5-8-9V6Z"/><path d="m8 12 3 3 5-6"/></symbol>
+    <symbol id="i-arrow" viewBox="0 0 24 24"><path d="M5 12h14m-6-6 6 6-6 6"/></symbol>
+    <symbol id="i-back" viewBox="0 0 24 24"><path d="M19 12H5m6-6-6 6 6 6"/></symbol>
+    <symbol id="i-save" viewBox="0 0 24 24"><path d="M5 3h12l4 4v14H3V3Zm2 0v7h10V3M7 21v-7h10v7"/></symbol>
+    <symbol id="i-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v6m0-10v1"/></symbol>
+    <symbol id="i-heart" viewBox="0 0 24 24"><path d="M20 5c-3-3-7-1-8 1-1-2-5-4-8-1-5 5 3 11 8 15 5-4 13-10 8-15Z"/></symbol>
+    <symbol id="i-rupee" viewBox="0 0 24 24"><path d="m12 2 6 5v10l-6 5-6-5V7Zm0 0v20M6 7l6 4 6-4M6 17l6-4 6 4"/></symbol>
+    <symbol id="i-image" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="3"/><circle cx="8" cy="8" r="1"/><path d="m3 17 6-6 4 4 3-3 5 5"/></symbol>
+    <symbol id="i-close" viewBox="0 0 24 24"><path d="m6 6 12 12M6 18 18 6"/></symbol>
+  </defs></svg>
+  <div class="app-shell">
+    <aside class="sidebar">
+      <div class="brand"><img src="/mark.svg" alt="" /><div><strong>TOTK</strong><span>SAVE STUDIO</span></div></div>
+      <div class="sidebar-heading">TOTK SAVE STUDIO</div>
+      <button id="nav-library" data-i18n-label="Saves" class="nav-button active"><svg><use href="#i-grid"/></svg><span data-i18n="Saves">Partidas</span><span id="sidebar-count">0</span></button>
+      <button id="nav-backups" data-i18n-label="Backups" class="nav-button"><svg><use href="#i-clock"/></svg><span data-i18n="Backups">Respaldos</span></button>
+      <button id="nav-settings" data-i18n-label="Settings" class="nav-button"><svg><use href="#i-info"/></svg><span data-i18n="Settings">Ajustes</span></button>
+      <div class="sidebar-bottom">
+        <div class="local-note"><svg><use href="#i-shield"/></svg><div><strong><span data-i18n="Everything stays on your device.">Todo queda en tu equipo.</span></strong><p><span data-i18n="A backup is created before saving.">Se crea un respaldo antes de guardar.</span></p></div></div>
+        <button id="about-button" data-i18n-label="About the app" class="nav-button muted"><svg><use href="#i-info"/></svg><span data-i18n="About the app">Acerca de la app</span><span class="version">0.3</span></button>
+      </div>
+    </aside>
+    <main>
+      <header class="topbar"><div class="breadcrumb">THE LEGEND OF ZELDA <span>/</span> <strong>Tears of the Kingdom</strong></div><button id="quick-button" class="button subtle" data-i18n="Quick access">Accesos rápidos</button><span id="connection-state" class="connection-state"><i></i><span data-i18n="Local files">Archivos locales</span></span></header>
+      <section id="library-view" class="library-view">
+        <div class="page-heading"><div><div class="eyebrow">TOTK SAVE STUDIO</div><h1 data-i18n="Your saves">Tus partidas</h1><p data-i18n="Find your slot at a glance. Edit and save in place.">Encuentra tu slot de un vistazo.</p></div><div class="heading-emblem" aria-hidden="true">◇</div></div>
+        <form id="folder-form" class="folder-panel">
+          <label for="root-input" data-i18n="Save folder">Carpeta de partidas</label>
+          <div class="folder-row"><svg><use href="#i-folder"/></svg><input id="root-input" type="text" spellcheck="false" placeholder="Selecciona la carpeta profile o save…" aria-label="Carpeta de partidas" data-i18n-label="Save folder"/><button id="scan-button" class="button subtle" type="submit" title="Actualizar partidas"><svg><use href="#i-refresh"/></svg><span data-i18n="Refresh">Actualizar</span></button><button id="choose-button" class="button primary" type="button"><svg><use href="#i-folder"/></svg><span data-i18n="Choose folder">Elegir carpeta</span></button></div>
+          <p id="folder-hint" data-i18n="Choose profile, save, or an individual slot.">Puedes elegir profile, save, una carpeta de perfil o un slot.</p>
+        </form>
+        <div id="library-message" class="message" hidden role="status"></div>
+        <div class="library-toolbar"><div class="filters" role="group" aria-label="Filtrar partidas"><button class="filter active" data-filter="all"><span data-i18n="All">Todas</span> <span id="all-count">0</span></button><button class="filter" data-filter="manual" data-i18n="Manual">Manuales</button><button class="filter" data-filter="auto" data-i18n="Automatic">Automáticas</button></div><span class="sort-label"><svg><use href="#i-clock"/></svg><span data-i18n="Newest first">Más recientes primero</span></span></div>
+        <div id="slots-container" class="slots-container" aria-live="polite"></div>
+        <div id="empty-state" class="empty-state"><div class="empty-icon"><svg><use href="#i-folder"/></svg></div><h2>Tu próxima aventura empieza aquí</h2><p>Selecciona la carpeta de tus partidas de TOTK.<br/>Verás cada slot con su captura y los datos de tu progreso.</p><button id="empty-choose" class="button primary"><span data-i18n="Choose folder">Elegir carpeta</span><svg><use href="#i-arrow"/></svg></button></div>
+        <footer class="library-footer"><span><svg><use href="#i-shield"/></svg><span data-i18n="A backup is created before saving.">Se crea un respaldo antes de guardar.</span></span><span>TOTK SAVE STUDIO · 0.3.0</span></footer>
+      </section>
+      <section id="editor-view" class="editor-view" hidden>
+        <div class="editor-top"><button id="back-button" class="button subtle"><svg><use href="#i-back"/></svg><span data-i18n="Saves">Partidas</span></button><div id="selected-summary" class="selected-summary"></div><div class="editor-actions"><button id="editor-quick" class="button subtle" aria-label="Accesos rápidos" data-i18n-label="Quick access">⌕<span class="key-hint">Ctrl+K</span></button><button id="editor-settings" class="button subtle" data-i18n="Settings">Ajustes</button><button id="discard-button" class="button subtle" data-i18n="Discard" hidden>Descartar</button><span id="dirty-state" class="dirty-state" aria-live="polite">Sin cambios</span><button id="backup-button" class="button subtle"><svg><use href="#i-clock"/></svg><span data-i18n="Backups">Respaldos</span></button><button id="save-button" class="button primary" disabled><span class="save-spinner" aria-hidden="true"></span><svg><use href="#i-save"/></svg><span class="save-label" data-i18n="Save">Guardar</span><span class="key-hint">Ctrl+S</span></button></div></div>
+        <div id="editor-message" class="message" hidden role="alert"></div>
+        <div id="editor-loading" class="editor-loading"><span class="spinner"></span><span data-i18n="Opening save…">Abriendo la partida…</span></div>
+        <div id="frame-container" class="frame-container"></div>
+        <div class="editor-footer"><span id="selected-path"></span><span data-i18n="Reload the save in the game to see your edits.">Recarga la partida en el juego para ver los cambios.</span></div>
+      </section>
+    </main>
+  </div>
+  <dialog id="action-dialog" class="action-dialog"><div id="dialog-content"></div><div id="dialog-actions" class="dialog-actions"></div></dialog>
+  <dialog id="backups-dialog" class="backups-dialog"><div class="dialog-heading"><div><div class="eyebrow">TOTK SAVE STUDIO</div><h2 data-i18n="Backups">Respaldos</h2></div><button id="close-backups" class="icon-button" aria-label="Cerrar respaldos"><svg><use href="#i-close"/></svg></button></div><p class="dialog-description" data-i18n="Restoring also backs up the current file.">Restaurar también respalda el archivo actual.</p><label for="backup-slot" data-i18n="Choose a save to see its backups."></label><select id="backup-slot"></select><code id="backup-location"></code><div id="backups-list"></div></dialog>
+  <dialog id="quick-dialog" class="quick-dialog"><h2 data-i18n="Quick access">Accesos rápidos</h2><input id="quick-search" type="search" data-i18n-placeholder="Search actions…" data-i18n-label="Search" autocomplete="off"><div id="quick-actions"></div></dialog>
+  <div id="toast" class="toast" hidden role="status"></div>
+  <script type="module" src="/src/main.js"></script>
+</body>
+</html>

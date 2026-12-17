@@ -1,0 +1,21 @@
+[package]
+name = "totk-save-studio"
+version = "0.3.0"
+edition = "2021"
+license = "MIT"
+default-run = "totk-save-studio"
+
+[lib]
+name = "totk_save_studio"
+crate-type = ["staticlib", "cdylib", "rlib"]
+
+[build-dependencies]
+tauri-build = { version = "2", features = [] }
+
+[dependencies]
+tauri = { version = "2", features = [] }
+tauri-plugin-dialog = "2"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+totk-core = { path = "../crates/totk-core" }
+

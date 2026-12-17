@@ -1,0 +1,12 @@
+node_modules/
+dist/
+target/
+.vite/
+test-results/
+playwright-report/
+artifacts/
+__pycache__/
+/src-tauri/gen/
+*.AppImage
+*.log
+graphify-out/
