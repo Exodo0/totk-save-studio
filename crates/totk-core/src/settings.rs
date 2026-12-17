@@ -265,7 +265,7 @@ mod tests {
     }
     #[test]
     fn legacy_settings_and_verified_migration_preserve_originals() {
-        let temp = tempfile::tempdir().unwrap();
+        let temp = super::super::tests::canonical_tempdir();
         let data = temp.path().join("data");
         fs::create_dir_all(&data).unwrap();
         let slot = temp.path().join("save/profile/slot_00");
@@ -302,7 +302,7 @@ mod tests {
     }
     #[test]
     fn failed_migration_does_not_commit_preferences() {
-        let temp = tempfile::tempdir().unwrap();
+        let temp = super::super::tests::canonical_tempdir();
         let data = temp.path().join("data");
         let slot = temp.path().join("save/slot_00");
         seed(&data, &slot);
@@ -331,7 +331,7 @@ mod tests {
     }
     #[test]
     fn first_setup_creates_default_backup_folder_and_persists_preferences() {
-        let temp = tempfile::tempdir().unwrap();
+        let temp = super::super::tests::canonical_tempdir();
         let data = temp.path().join("Documents").join("TOTK Save Studio");
         let settings = Settings {
             language: Some("en".into()),
@@ -345,7 +345,7 @@ mod tests {
 
     #[test]
     fn legacy_default_backups_are_copied_and_custom_paths_preserved() {
-        let temp = tempfile::tempdir().unwrap();
+        let temp = super::super::tests::canonical_tempdir();
         let legacy = temp.path().join("Roaming");
         let data = temp.path().join("Documents").join("TOTK Save Studio");
         let slot = temp.path().join("save/slot_00");
@@ -396,7 +396,7 @@ mod tests {
 
     #[test]
     fn overlapping_paths_and_unknown_languages_are_rejected() {
-        let temp = tempfile::tempdir().unwrap();
+        let temp = super::super::tests::canonical_tempdir();
         let root = temp.path();
         assert!(validate_roots(Some(root), &root.join("backups")).is_err());
         assert!(relocate_backups(root, &root.join("nested")).is_err());
@@ -408,7 +408,7 @@ mod tests {
     }
     #[test]
     fn conflicting_valid_record_keeps_the_previous_destination() {
-        let temp = tempfile::tempdir().unwrap();
+        let temp = super::super::tests::canonical_tempdir();
         let data = temp.path().join("data");
         let slot = temp.path().join("save/slot_00");
         seed(&data, &slot);

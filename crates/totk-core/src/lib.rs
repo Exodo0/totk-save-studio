@@ -499,9 +499,14 @@ pub fn restore(data: &Path, slot: &Path, id: &str, expected: &str) -> Result<Sav
 #[cfg(test)]
 mod tests {
     use super::*;
+    // Windows CI may expose the temporary directory through a short path.
+    pub(super) fn canonical_tempdir() -> tempfile::TempDir {
+        let root = fs::canonicalize(std::env::temp_dir()).unwrap();
+        tempfile::tempdir_in(root).unwrap()
+    }
     const FIXTURE: &[u8] = include_bytes!("../../../tests/fixtures/upstream-progress.sav");
     fn setup() -> (tempfile::TempDir, PathBuf, PathBuf) {
-        let temp = tempfile::tempdir().unwrap();
+        let temp = canonical_tempdir();
         let slot = temp.path().join("save/profile/slot_01");
         fs::create_dir_all(&slot).unwrap();
         fs::write(slot.join("progress.sav"), FIXTURE).unwrap();
